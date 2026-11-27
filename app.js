@@ -151,10 +151,12 @@ function add(n) {
   if (selected > todayKey()) return;
   const prev = myCounts[selected] || 0;
   const next = Math.max(0, Math.min(2000, prev + n));
+  if (next === prev) { toast(n < 0 ? "Schon bei 0" : "Maximum erreicht"); return; }
   undoStack.push({ k: selected, prev });
   setCount(selected, next);
   const g = goalFor(fromKey(selected));
-  toast(prev < g && next >= g ? "Tagesziel geschafft! 🎄" : `+${n} gespeichert`);
+  if (n < 0) toast(`${prev - next} abgezogen`);
+  else toast(prev < g && next >= g ? "Tagesziel geschafft! 🎄" : `+${n} gespeichert`);
 }
 function undo() {
   const h = undoStack.pop();
