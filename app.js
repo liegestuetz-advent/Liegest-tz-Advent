@@ -20,7 +20,8 @@ const $ = id => document.getElementById(id);
 
 // ---------- Zustand ----------
 const params = new URLSearchParams(location.search);
-let sb = null, uid = null, joined = false;
+let sb = null, uid = null, pid = null, joined = false, isAdmin = false;
+let armedDelete = null;            // id, bei der „Löschen?“ gerade auf Bestätigung wartet
 let myNick = "";
 let myCounts = loadLocal();        // {"2026-11-27": 45}
 let people = [];                   // [{id, nick, counts}]
@@ -116,7 +117,7 @@ function colorFor(id) {
 
 function renderBoard() {
   const board = $("board");
-  const list = people.map(p => p.id === uid ? { ...p, nick: myNick || p.nick, counts: myCounts } : p);
+  const list = people.map(p => p.id === pid ? { ...p, nick: myNick || p.nick, counts: myCounts } : p);
   list.forEach(p => p.s = statsOf(p.counts));
   list.sort((a, b) => b.s.total - a.s.total || b.s.streak - a.s.streak || a.nick.localeCompare(b.nick));
   $("boardNote").textContent = list.length ? `${list.length} dabei` : "";
@@ -127,20 +128,29 @@ function renderBoard() {
     board.appendChild(p);
   }
   list.forEach((p, i) => {
-    const row = document.createElement("div"); row.className = "p" + (p.id === uid ? " me" : "");
+    const row = document.createElement("div"); row.className = "p" + (p.id === pid ? " me" : "");
     const rk = document.createElement("span"); rk.className = "rk"; rk.textContent = i + 1;
     const av = document.createElement("span"); av.className = "av"; av.style.background = colorFor(p.id);
     av.textContent = (p.nick || "?").trim().charAt(0).toUpperCase();
     const mid = document.createElement("div"); mid.style.minWidth = "0";
-    const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = (p.nick || "Teilnehmer") + (p.id === uid ? " (du)" : "");
+    const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = (p.nick || "Teilnehmer") + (p.id === pid ? " (du)" : "");
     const meta = document.createElement("div"); meta.className = "meta";
     meta.textContent = `Heute ${p.s.today}/${p.s.todayGoal} · ${p.s.streak} Tage Serie · ${p.s.met}/${p.s.past} Ziele`;
     const mini = document.createElement("div"); mini.className = "mini";
     const f = document.createElement("div"); f.style.width = (p.s.todayGoal ? Math.min(100, p.s.today / p.s.todayGoal * 100) : 0) + "%";
     mini.appendChild(f); mid.append(nm, meta, mini);
     const tot = document.createElement("span"); tot.className = "tot"; tot.textContent = p.s.total.toLocaleString("de-DE");
-    row.append(rk, av, mid, tot); board.appendChild(row);
-    if (p.id === uid) $("wRank").textContent = `Platz ${i + 1} von ${list.length} · ${p.s.total.toLocaleString("de-DE")} gesamt`;
+    row.append(rk, av, mid, tot);
+    if (isAdmin && p.id !== pid) {
+      const del = document.createElement("button"); del.type = "button";
+      del.className = "del" + (armedDelete === p.id ? " armed" : "");
+      del.textContent = armedDelete === p.id ? "Löschen?" : "✕";
+      del.setAttribute("aria-label", `${p.nick || "Teilnehmer"} löschen`);
+      del.onclick = () => removePerson(p);
+      row.appendChild(del); row.classList.add("admin");
+    }
+    board.appendChild(row);
+    if (p.id === pid) $("wRank").textContent = `Platz ${i + 1} von ${list.length} · ${p.s.total.toLocaleString("de-DE")} gesamt`;
   });
 }
 
@@ -169,11 +179,11 @@ function setCount(k, v) {
   clearTimeout(saveTimer); saveTimer = setTimeout(flush, 700);
 }
 async function flush() {
-  if (!sb || !uid || !dirtyDays.size) return;
+  if (!sb || !pid || !dirtyDays.size) return;
   if (saving) { saveTimer = setTimeout(flush, 400); return; }
   saving = true;
   const days = [...dirtyDays]; dirtyDays.clear();
-  const rows = days.map(day => ({ user_id: uid, day, count: myCounts[day] || 0 }));
+  const rows = days.map(day => ({ user_id: pid, day, count: myCounts[day] || 0 }));
   const { error } = await sb.from("entries").upsert(rows, { onConflict: "user_id,day" });
   saving = false;
   if (error) {
@@ -181,6 +191,26 @@ async function flush() {
     toast("Speichern fehlgeschlagen, neuer Versuch …");
     saveTimer = setTimeout(flush, 3000 + Math.random() * 2000);
   }
+}
+
+// ---------- Verwaltung (nur Admins) ----------
+async function removePerson(p) {
+  if (armedDelete !== p.id) {           // erster Tipp: Bestätigung anfordern
+    armedDelete = p.id; renderBoard();
+    clearTimeout(removePerson.t); removePerson.t = setTimeout(() => { armedDelete = null; renderBoard(); }, 4000);
+    return;
+  }
+  armedDelete = null; clearTimeout(removePerson.t);
+  const { error, count } = await sb.from("participants").delete({ count: "exact" }).eq("id", p.id);
+  if (error || !count) { toast("Löschen fehlgeschlagen"); renderBoard(); return; }
+  people = people.filter(x => x.id !== p.id);
+  toast(`${p.nick || "Teilnehmer"} gelöscht`);
+  render();
+}
+async function checkAdmin() {
+  if (!uid) return;
+  const { data } = await sb.rpc("is_admin");
+  isAdmin = data === true;
 }
 
 // ---------- Laden ----------
@@ -191,7 +221,10 @@ async function loadAll() {
     const counts = {}; (p.entries || []).forEach(e => counts[e.day] = e.count);
     return { id: p.id, nick: p.nick || "", counts };
   });
-  const mine = people.find(p => p.id === uid);
+  const mine = people.find(p => p.id === pid);
+  if (!mine && joined) {            // von einem Admin entfernt
+    joined = false; dirtyDays.clear(); myCounts = {}; saveLocal();
+  }
   if (mine) {
     joined = true; myNick = mine.nick;
     // Server-Stand übernehmen, außer für Tage, die gerade noch gespeichert werden
@@ -216,22 +249,31 @@ function runPendingAdd() {
   if (todayKey() >= DAYS[0] && todayKey() <= DAYS[DAYS.length - 1]) add(n);
 }
 
+// Name eingeben = anmelden: Gibt es den Namen schon, macht man als diese Person weiter.
+let joining = false;
 async function join(nick) {
   nick = nick.trim().slice(0, 24);
-  if (!nick) return;
-  if (!uid) {
-    const { data, error } = await sb.auth.signInAnonymously();
-    if (error) { toast("Beitreten fehlgeschlagen: " + error.message); return; }
-    uid = data.user.id;
+  if (!nick || joining || !sb) return;
+  joining = true;
+  document.querySelectorAll("#joinForm button, #nickForm button").forEach(b => b.disabled = true);
+  try {
+    if (!uid) {
+      const { data, error } = await sb.auth.signInAnonymously();
+      if (error) { toast("Beitreten fehlgeschlagen: " + error.message); return; }
+      uid = data.user.id;
+    }
+    const { data, error } = await sb.rpc("join_challenge", { p_nick: nick });
+    if (error || !data) { toast("Beitreten fehlgeschlagen" + (error ? ": " + error.message : "")); return; }
+    pid = data.id; joined = true; myNick = data.nick;
+    // Alten Stand dieses Browsers verwerfen, es zählt der Stand vom Server
+    dirtyDays.clear(); undoStack.length = 0; myCounts = {}; saveLocal();
+    toast(data.existing ? `Willkommen zurück, ${data.nick}!` : `Willkommen, ${data.nick}!`);
+    await checkAdmin();
+    await loadAll();
+  } finally {
+    joining = false;
+    document.querySelectorAll("#joinForm button, #nickForm button").forEach(b => b.disabled = false);
   }
-  const { error } = await sb.from("participants").upsert({ id: uid, nick });
-  if (error) { toast("Beitreten fehlgeschlagen: " + error.message); return; }
-  joined = true; myNick = nick;
-  // Was vorher offline eingetragen wurde, mit hochladen
-  Object.keys(myCounts).forEach(d => DAYS.includes(d) && dirtyDays.add(d));
-  flush();
-  toast(`Willkommen, ${nick}!`);
-  await loadAll();
 }
 
 // ---------- Start ----------
@@ -247,8 +289,8 @@ $("nickForm").addEventListener("submit", async e => {
   const nick = $("nick2").value.trim().slice(0, 24);
   if (!nick) return;
   if (!joined) { join(nick); return; }
-  const { error } = await sb.from("participants").update({ nick }).eq("id", uid);
-  if (error) toast("Name konnte nicht gespeichert werden"); else { myNick = nick; toast("Name gespeichert"); render(); }
+  const { error } = await sb.from("participants").update({ nick }).eq("id", pid);
+  if (error) toast(error.code === "23505" ? "Diesen Namen gibt es schon" : "Name konnte nicht gespeichert werden"); else { myNick = nick; toast("Name gespeichert"); render(); }
 });
 if (params.get("view") === "widget" || location.hash === "#widget") document.body.classList.add("widget");
 
@@ -268,7 +310,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
   sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
   const { data } = await sb.auth.getSession();
   uid = data.session?.user?.id || null;
-  if (!uid) $("joinCard").hidden = false;
+  if (uid) { const r = await sb.rpc("my_participant"); pid = r.data || null; }
+  if (!pid) $("joinCard").hidden = false;
+  await checkAdmin();
   await loadAll();
   sb.channel("challenge")
     .on("postgres_changes", { event: "*", schema: "public", table: "entries" }, scheduleReload)

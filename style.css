@@ -82,6 +82,9 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .p .mini{height:5px;border-radius:3px;background:var(--line);margin-top:4px;overflow:hidden}
 .p .mini div{height:100%;background:var(--pine)}
 .p.me{background:var(--pine-soft);border-radius:10px}
+.p.admin{grid-template-columns:28px 34px 1fr auto auto}
+.del{background:var(--bg);color:var(--muted);border:1px solid var(--line);padding:6px 10px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.del.armed{background:var(--miss);color:var(--surface);border-color:var(--miss)}
 .note{font-size:.85rem;color:var(--muted)}
 .plan{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;font-size:.85rem;margin-top:8px;font-variant-numeric:tabular-nums}
 .plan b{font-family:var(--display);font-size:1.1rem}
