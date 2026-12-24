@@ -90,6 +90,18 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .plan b{font-family:var(--display);font-size:1.1rem}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;font-size:.9rem;z-index:20;max-width:calc(100% - 32px);text-align:center}
 details summary{cursor:pointer;font-weight:600}
+/* Auswertung (auswertung.html) */
+.center{text-align:center;text-decoration:none;display:block}
+a.ghost.center{color:var(--ink);border-radius:10px}
+.results{display:flex;flex-direction:column;gap:18px}
+.results h2+.note{margin:4px 0 0}
+.results .note{margin:0}
+.results .mid{min-width:0}
+.results .p.first .rk,.results .p.first .tot{color:var(--gold)}
+.results .p.first .mini div{background:var(--gold)}
+.winner{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;background:var(--gold-soft);border-radius:10px;padding:20px 14px;margin-bottom:18px}
+.winner .label{font-size:.85rem;font-weight:600}
+.winner b{font-family:var(--display);font-weight:800;font-size:3rem;line-height:1;overflow-wrap:anywhere}
 /* Widget-Ansicht */
 body.widget .full{display:none}
 body:not(.widget) .wonly{display:none}

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Auswertung · Liegestütz-Advent</title>
+<meta name="description" content="Die Auswertung vom Liegestütz-Advent 2026: Gesamtsieger, geschaffte Tage, längste Serie und Tagesrekord.">
+<meta name="theme-color" content="#1D6B50">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Liegestütz">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Auswertung</h1>
+      <div class="sub">Liegestütz-Advent 2026 · 21. November bis 24. Dezember</div>
+    </div>
+    <span class="chip" id="state">…</span>
+  </header>
+
+  <p class="note" id="msg">Die Auswertung lädt …</p>
+
+  <div class="results" id="results" hidden>
+    <section class="panel">
+      <div class="winner">
+        <span class="label" id="winLabel">Gesamtsieg</span>
+        <b id="winName"></b>
+        <span id="winTotal"></span>
+      </div>
+      <h2>Meiste Liegestütze</h2>
+      <div class="board" id="bTotal"></div>
+    </section>
+    <section class="panel">
+      <h2>Meiste Tage geschafft</h2>
+      <p class="note">Tage, an denen das Tagesziel erreicht wurde</p>
+      <div class="board" id="bDays"></div>
+    </section>
+    <section class="panel">
+      <h2>Längste Serie</h2>
+      <p class="note">Geschaffte Tage am Stück</p>
+      <div class="board" id="bStreak"></div>
+    </section>
+    <section class="panel">
+      <h2>Meiste an einem Tag</h2>
+      <p class="note">Der beste Tag jeder Person</p>
+      <div class="board" id="bBest"></div>
+    </section>
+    <p class="note" id="sumNote"></p>
+  </div>
+
+  <a class="ghost center" href="./?app=1" id="toApp">Zur App</a>
+</div>
+<script src="config.js"></script>
+<script src="auswertung.js"></script>
+</body>
+</html>

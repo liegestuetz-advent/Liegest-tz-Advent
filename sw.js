@@ -1,8 +1,8 @@
 // Service Worker: macht die App installierbar und lädt die Oberfläche auch bei schlechtem Netz.
 // Seiten-Dateien: zuerst Netz (damit Updates sofort ankommen), sonst Cache.
 // Supabase-Anfragen werden nie gecacht.
-const CACHE = "liegestuetz-v4";
-const SHELL = ["./", "index.html", "style.css", "app.js", "config.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png"];
+const CACHE = "liegestuetz-v5";
+const SHELL = ["./", "index.html", "style.css", "app.js", "auswertung.html", "auswertung.js", "config.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

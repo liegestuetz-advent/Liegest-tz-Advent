@@ -294,6 +294,16 @@ $("nickForm").addEventListener("submit", async e => {
 });
 if (params.get("view") === "widget" || location.hash === "#widget") document.body.classList.add("widget");
 
+// War die App beim Ende der Challenge offen, zur Auswertung wechseln (nicht mitten im Eintragen oder Speichern).
+const autoResults = !location.search && !location.hash;
+function maybeResults() {
+  if (!autoResults || Date.now() < Date.parse("2026-12-25T00:00:00+01:00")) return;
+  if (dirtyDays.size || saving || document.activeElement?.tagName === "INPUT") return;
+  location.replace("auswertung.html");
+}
+setInterval(maybeResults, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) maybeResults(); });
+
 setInterval(() => { const c = clampSel(); if (c !== render.lastToday) { render.lastToday = c; selected = c; render(); } }, 60000);
 render.lastToday = selected;
 render();
