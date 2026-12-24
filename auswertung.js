@@ -1,6 +1,7 @@
 "use strict";
 // Auswertung: Top 5 je Kategorie. Liest nur, ändert nichts.
 const ENDS_AT = Date.parse("2026-12-25T00:00:00+01:00");   // steht auch in index.html und app.js
+const LOCK_AT = Date.parse("2026-12-26T00:00:00+01:00");   // ab dann ist Nachtragen gesperrt (sperre.sql)
 const TOP = 5;
 const pad = n => String(n).padStart(2, "0");
 const key = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -54,11 +55,11 @@ function fill(boxId, rows, field, metaOf) {
 }
 
 function render(people) {
-  const ended = Date.now() >= ENDS_AT, list = people.map(statsOf);
+  const ended = Date.now() >= ENDS_AT, final = Date.now() >= LOCK_AT, list = people.map(statsOf);
   const total = ranking(list, "total"), winners = total.filter(r => r.rank === 1);
-  $("state").textContent = ended ? "Endstand" : "Zwischenstand";
-  $("toApp").textContent = ended ? "Zur App: Werte ansehen und nachtragen" : "Zur App";
-  $("winLabel").textContent = ended ? "Gesamtsieg" : "Führt gerade";
+  $("state").textContent = final ? "Endstand" : ended ? "Vorläufiger Endstand" : "Zwischenstand";
+  $("toApp").textContent = final ? "Zur App: eigene Werte ansehen" : ended ? "Zur App: Werte ansehen und nachtragen" : "Zur App";
+  $("winLabel").textContent = final ? "Gesamtsieg" : ended ? "Gesamtsieg (vorläufig)" : "Führt gerade";
   $("winName").textContent = winners.map(r => r.s.nick).join(" & ") || "–";
   $("winTotal").textContent = winners.length ? `${fmt(winners[0].s.total)} Liegestütze` : "";
   fill("bTotal", total, "total", s => `${tage(s.days)} geschafft`);
@@ -67,7 +68,7 @@ function render(people) {
   fill("bBest", ranking(list, "best"), "best", s => fmtLong(s.bestDay));
   const active = list.filter(s => s.total > 0);
   $("sumNote").textContent = `Zusammen ${fmt(active.reduce((a, s) => a + s.total, 0))} Liegestütze von ${active.length} Leuten. Bei Gleichstand teilt man sich den Platz.`
-    + (ended ? " Nachgetragene Werte zählen weiter mit." : " Den Endstand gibt es ab dem 25. Dezember.");
+    + (final ? "" : " Nachtragen geht bis 25. Dezember, 24 Uhr, danach steht der Endstand fest.");
   $("msg").hidden = true; $("results").hidden = false;
 }
 

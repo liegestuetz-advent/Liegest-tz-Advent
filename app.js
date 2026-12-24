@@ -29,6 +29,10 @@ let selected = clampSel();
 const dirtyDays = new Set();
 let saveTimer = null, saving = false;
 const undoStack = [];
+// Ab 26.12., 0 Uhr ist Eintragen gesperrt. Entscheidend ist die Datenbank (sperre.sql), hier geht es nur um die Anzeige.
+const LOCK_AT = Date.parse("2026-12-26T00:00:00+01:00");
+let serverLocked = false;
+const isLocked = () => serverLocked || Date.now() >= LOCK_AT;
 let pendingAdd = parseInt(params.get("add"), 10) || 0;
 
 function loadLocal() { try { return JSON.parse(localStorage.getItem("lg-counts") || "{}") || {}; } catch { return {}; } }
@@ -75,13 +79,18 @@ function render() {
   bar.style.strokeDasharray = C;
   bar.style.strokeDashoffset = C * (1 - Math.min(1, g ? n / g : 0));
   $("ring").classList.toggle("done", g > 0 && n >= g);
-  $("dayLabel").textContent = selected === t ? "Heute" : (selected < t ? "Nachtragen" : "Vorschau");
+  $("dayLabel").textContent = selected === t ? "Heute" : (selected < t ? (isLocked() ? "Rückblick" : "Nachtragen") : "Vorschau");
   $("dayDate").textContent = fmtDate(selected);
   const st = $("dayStatus");
   if (n >= g) { st.textContent = n > g ? `Geschafft, ${n - g} extra 💪` : "Tagesziel geschafft"; st.className = "status ok"; }
-  else { st.textContent = `Noch ${g - n} bis zum Ziel`; st.className = "status"; }
+  else { st.textContent = isLocked() ? "Tagesziel nicht erreicht" : `Noch ${g - n} bis zum Ziel`; st.className = "status"; }
+  const locked = isLocked(), over = t > DAYS[DAYS.length - 1];
+  $("lockNote").hidden = !locked && !over;
+  $("lockNote").textContent = locked ? "Die Challenge ist abgeschlossen, Eintragen ist nicht mehr möglich." : "Nachtragen geht noch bis 25. Dezember, 24 Uhr.";
+  $("calNote").textContent = locked ? "Tippe einen Tag, um ihn anzusehen" : "Tippe einen Tag, um nachzutragen";
+  $("undo").disabled = $("undoW").disabled = $("customN").disabled = locked;
   const future = selected > t;
-  document.querySelectorAll("[data-add],#customForm button[type=submit]").forEach(b => b.disabled = future || !sb);
+  document.querySelectorAll("[data-add],#customForm button[type=submit]").forEach(b => b.disabled = future || locked || !sb);
 
   const s = statsOf(myCounts);
   $("sTotal").textContent = s.total.toLocaleString("de-DE");
@@ -157,6 +166,7 @@ function renderBoard() {
 // ---------- Eintragen ----------
 function add(n) {
   if (!sb) return;
+  if (isLocked()) { toast("Eintragen ist geschlossen"); return; }
   if (!joined) { toast("Bitte zuerst beitreten"); $("joinCard").hidden = false; $("nick").focus(); return; }
   if (selected > todayKey()) return;
   const prev = myCounts[selected] || 0;
@@ -169,6 +179,7 @@ function add(n) {
   else toast(prev < g && next >= g ? "Tagesziel geschafft! 🎄" : `+${n} gespeichert`);
 }
 function undo() {
+  if (isLocked()) return;
   const h = undoStack.pop();
   if (!h) { toast("Nichts rückgängig zu machen"); return; }
   selected = h.k; setCount(h.k, h.prev); toast("Rückgängig gemacht");
@@ -187,6 +198,12 @@ async function flush() {
   const { error } = await sb.from("entries").upsert(rows, { onConflict: "user_id,day" });
   saving = false;
   if (error) {
+    const open = await sb.rpc("entries_open");
+    if (open.data === false) {           // zu spät: Stand vom Server zeigen statt endlos neu zu versuchen
+      serverLocked = true; dirtyDays.clear(); undoStack.length = 0;
+      toast("Nicht gespeichert: Eintragen ist geschlossen");
+      loadAll(); return;
+    }
     days.forEach(d => dirtyDays.add(d));
     toast("Speichern fehlgeschlagen, neuer Versuch …");
     saveTimer = setTimeout(flush, 3000 + Math.random() * 2000);

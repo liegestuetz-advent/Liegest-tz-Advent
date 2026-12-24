@@ -9,6 +9,7 @@ Läuft im Browser auf iPhone und Android und lässt sich als App auf den Home-Bi
 - Widget-Ansicht: `…/?view=widget`
 - Auswertung: `…/auswertung.html` mit Top 5 (Gesamt, geschaffte Tage, längste Serie, bester Tag).
   Ab 25.12.2026, 0 Uhr leitet die Hauptseite dorthin; die App bleibt unter `…/?app=1` erreichbar.
+- Eintragen und Nachtragen geht bis 25.12.2026, 24 Uhr. Danach sperrt die Datenbank (`sperre.sql`).
 - Android: App-Symbol lange drücken → „+10“ / „+25“ direkt eintragen
 
 ## 1. Datenbank einrichten (Supabase, kostenlos)

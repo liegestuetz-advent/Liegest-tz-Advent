@@ -58,6 +58,7 @@ if (Date.now() >= Date.parse("2026-12-25T00:00:00+01:00") && !location.search &&
         <span class="note wonly" id="wRank"></span>
       </div>
     </div>
+    <p class="note" id="lockNote" style="margin:14px 0 0" hidden></p>
     <div class="quick">
       <button class="add minus" data-add="-5" aria-label="5 abziehen">−5</button>
       <button class="add" data-add="5">+5</button>
@@ -83,7 +84,7 @@ if (Date.now() >= Date.parse("2026-12-25T00:00:00+01:00") && !location.search &&
   </section>
 
   <section class="panel full">
-    <div class="top"><h2>Kalender</h2><span class="note">Tippe einen Tag, um nachzutragen</span></div>
+    <div class="top"><h2>Kalender</h2><span class="note" id="calNote">Tippe einen Tag, um nachzutragen</span></div>
     <div class="cal" id="cal"></div>
     <div class="legend">
       <span><i class="lg-done"></i>Ziel erreicht</span>
